@@ -1,0 +1,46 @@
+import json
+import logging
+from django.conf import settings
+from google import genai
+from .prompts import RESUME_ANALYSIS_PROMPT
+
+logger = logging.getLogger(__name__)
+
+MODEL_NAME = "gemini-2.5-flash"
+
+
+class AIServiceError(Exception):
+    """Raised when the AI analysis cannot be completed."""
+    pass
+
+
+def analyze_resume_text(resume_text):
+    """Send resume text to Gemini and return parsed structured analysis."""
+    if not settings.GEMINI_API_KEY:
+        raise AIServiceError("AI service is not configured.")
+
+    client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    prompt = RESUME_ANALYSIS_PROMPT.format(resume_text=resume_text)
+
+    try:
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+        )
+        raw_text = response.text.strip()
+    except Exception as exc:
+        logger.error("Gemini API call failed: %s", exc)
+        raise AIServiceError("Could not reach the AI service. Please try again shortly.")
+
+    # Models sometimes wrap JSON in markdown fences despite instructions
+    if raw_text.startswith("```"):
+        raw_text = raw_text.strip("`")
+        if raw_text.startswith("json"):
+            raw_text = raw_text[4:]
+        raw_text = raw_text.strip()
+
+    try:
+        return json.loads(raw_text)
+    except json.JSONDecodeError:
+        logger.error("Gemini returned non-JSON output: %s", raw_text[:500])
+        raise AIServiceError("The AI returned an unexpected response. Please try again.")

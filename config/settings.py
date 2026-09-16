@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'users',
     'django_filters',
     'corsheaders',
+    'resumes',
+    'ai',
 ]
 
 MIDDLEWARE = [
@@ -151,3 +153,7 @@ MAILERS = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
 ]
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
