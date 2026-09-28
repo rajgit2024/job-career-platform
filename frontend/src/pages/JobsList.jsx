@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { deleteJob } from '../services/jobService';
+import { analyzeJob } from '../services/aiService';
+import JobAnalysisResult from '../components/JobAnalysisResult';
 
 export default function JobsList() {
   const [jobs, setJobs] = useState([]);
@@ -11,11 +13,14 @@ export default function JobsList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Per-job state keyed by job id (same pattern as the Resumes page)
+  const [analyzing, setAnalyzing] = useState({});
+  const [analysisErrors, setAnalysisErrors] = useState({});
+
   const fetchPage = async (url) => {
     setLoading(true);
     setError('');
     try {
-      // url is either a full URL (from next/previous) or undefined (first load)
       const response = url ? await api.get(url) : await api.get('/jobs/');
       setJobs(response.data.results);
       setNextUrl(response.data.next);
@@ -35,7 +40,24 @@ export default function JobsList() {
   const handleDelete = async (id) => {
     if (!confirm('Delete this application?')) return;
     await deleteJob(id);
-    fetchPage(); // refresh current view from page 1; simplest correct behavior after a delete
+    fetchPage();
+  };
+
+  const handleAnalyze = async (jobId) => {
+    setAnalysisErrors((prev) => ({ ...prev, [jobId]: '' }));
+    setAnalyzing((prev) => ({ ...prev, [jobId]: true }));
+    try {
+      const res = await analyzeJob(jobId);
+      // Update just this job's analysis in the list, no refetch needed
+      setJobs((prev) =>
+        prev.map((j) => (j.id === jobId ? { ...j, analysis: res.data.result } : j))
+      );
+    } catch (err) {
+      const message = err.response?.data?.detail || 'Analysis failed. Please try again.';
+      setAnalysisErrors((prev) => ({ ...prev, [jobId]: message }));
+    } finally {
+      setAnalyzing((prev) => ({ ...prev, [jobId]: false }));
+    }
   };
 
   if (loading) return <div className="p-8 text-gray-500">Loading...</div>;
@@ -55,17 +77,35 @@ export default function JobsList() {
 
       <div className="bg-white rounded-lg shadow divide-y mb-4">
         {jobs.map((job) => (
-          <div key={job.id} className="p-4 flex justify-between items-center">
-            <div>
-              <p className="font-medium">{job.position}</p>
-              <p className="text-sm text-gray-500">{job.company} · {job.status}</p>
+          <div key={job.id} className="p-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="font-medium">{job.position}</p>
+                <p className="text-sm text-gray-500">{job.company} · {job.status}</p>
+              </div>
+              <div className="flex gap-3 text-sm items-center">
+                <button
+                  onClick={() => handleAnalyze(job.id)}
+                  disabled={analyzing[job.id] || !job.description.trim()}
+                  title={!job.description.trim() ? 'Add a job description first' : ''}
+                  className="text-indigo-600 disabled:opacity-40"
+                >
+                  {analyzing[job.id]
+                    ? 'Analyzing...'
+                    : job.analysis ? 'Re-analyze JD' : 'Analyze JD'}
+                </button>
+                <Link to={`/jobs/${job.id}/edit`} className="text-blue-600">Edit</Link>
+                <button onClick={() => handleDelete(job.id)} className="text-red-600">
+                  Delete
+                </button>
+              </div>
             </div>
-            <div className="flex gap-3 text-sm">
-              <Link to={`/jobs/${job.id}/edit`} className="text-blue-600">Edit</Link>
-              <button onClick={() => handleDelete(job.id)} className="text-red-600">
-                Delete
-              </button>
-            </div>
+
+            {analysisErrors[job.id] && (
+              <p className="text-red-600 text-sm mt-2">{analysisErrors[job.id]}</p>
+            )}
+
+            {job.analysis && <JobAnalysisResult result={job.analysis} />}
           </div>
         ))}
       </div>

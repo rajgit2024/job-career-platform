@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
 import { getResumes, uploadResume, deleteResume } from '../services/resumeService';
+import { analyzeResume, getResumeAnalysis } from '../services/aiService';
+import AnalysisResult from '../components/AnalysisResult';
 
 export default function Resumes() {
   const [resumes, setResumes] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+
+  // Per-resume state, keyed by resume id, so multiple resumes don't interfere with each other
+  const [analyses, setAnalyses] = useState({});     // { [resumeId]: resultObject }
+  const [analyzing, setAnalyzing] = useState({});   // { [resumeId]: true/false }
+  const [analysisErrors, setAnalysisErrors] = useState({});
 
   useEffect(() => {
     fetchResumes();
@@ -12,13 +19,24 @@ export default function Resumes() {
 
   const fetchResumes = async () => {
     const res = await getResumes();
-    setResumes(res.data.results ?? res.data); // handles paginated or plain-array response
+    const list = res.data.results ?? res.data;
+    setResumes(list);
+    // Check for existing analyses so we don't force a re-run on every visit
+    list.forEach((r) => checkExistingAnalysis(r.id));
+  };
+
+  const checkExistingAnalysis = async (resumeId) => {
+    try {
+      const res = await getResumeAnalysis(resumeId);
+      setAnalyses((prev) => ({ ...prev, [resumeId]: res.data.result }));
+    } catch {
+      // 404 just means "not analyzed yet" — not an error worth surfacing
+    }
   };
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     setError('');
     setUploading(true);
     try {
@@ -28,7 +46,7 @@ export default function Resumes() {
       setError(err.response?.data?.file?.[0] || 'Upload failed.');
     } finally {
       setUploading(false);
-      e.target.value = ''; // allow re-selecting the same file if needed
+      e.target.value = '';
     }
   };
 
@@ -36,6 +54,20 @@ export default function Resumes() {
     if (!confirm('Delete this resume?')) return;
     await deleteResume(id);
     fetchResumes();
+  };
+
+  const handleAnalyze = async (resumeId) => {
+    setAnalysisErrors((prev) => ({ ...prev, [resumeId]: '' }));
+    setAnalyzing((prev) => ({ ...prev, [resumeId]: true }));
+    try {
+      const res = await analyzeResume(resumeId);
+      setAnalyses((prev) => ({ ...prev, [resumeId]: res.data.result }));
+    } catch (err) {
+      const message = err.response?.data?.detail || 'Analysis failed. Please try again.';
+      setAnalysisErrors((prev) => ({ ...prev, [resumeId]: message }));
+    } finally {
+      setAnalyzing((prev) => ({ ...prev, [resumeId]: false }));
+    }
   };
 
   return (
@@ -54,13 +86,32 @@ export default function Resumes() {
           <p className="p-4 text-gray-500">No resumes uploaded yet.</p>
         )}
         {resumes.map((r) => (
-          <div key={r.id} className="p-4 flex justify-between items-center">
-            <a href={r.file} target="_blank" rel="noopener noreferrer" className="text-blue-600">
-              {r.original_filename}
-            </a>
-            <button onClick={() => handleDelete(r.id)} className="text-red-600 text-sm">
-              Delete
-            </button>
+          <div key={r.id} className="p-4">
+            <div className="flex justify-between items-center">
+              <a href={r.file} target="_blank" rel="noopener noreferrer" className="text-blue-600">
+                {r.original_filename}
+              </a>
+              <div className="flex gap-3 text-sm items-center">
+                <button
+                  onClick={() => handleAnalyze(r.id)}
+                  disabled={analyzing[r.id]}
+                  className="text-indigo-600 disabled:opacity-50"
+                >
+                  {analyzing[r.id]
+                    ? 'Analyzing... (this can take a few seconds)'
+                    : analyses[r.id] ? 'Re-analyze' : 'Analyze'}
+                </button>
+                <button onClick={() => handleDelete(r.id)} className="text-red-600">
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            {analysisErrors[r.id] && (
+              <p className="text-red-600 text-sm mt-2">{analysisErrors[r.id]}</p>
+            )}
+
+            {analyses[r.id] && <AnalysisResult result={analyses[r.id]} />}
           </div>
         ))}
       </div>

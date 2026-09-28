@@ -15,7 +15,7 @@ class JobViewSet(viewsets.ModelViewSet):
     ordering = ['-created_at']  # default order if client doesn't specify
 
     def get_queryset(self):
-        return Job.objects.filter(user=self.request.user)
+        return Job.objects.filter(user=self.request.user).select_related('analysis')
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
