@@ -7,11 +7,12 @@ from .models import ResumeAnalysis
 from .serializers import ResumeAnalysisSerializer
 from .services import analyze_resume_text, AIServiceError
 from .utils import extract_text_from_pdf
-
 from jobs.models import Job
-from .models import ResumeAnalysis, JobAnalysis
-from .serializers import ResumeAnalysisSerializer, JobAnalysisSerializer
-from .services import analyze_resume_text, analyze_job_description, AIServiceError
+
+from .models import ResumeAnalysis, JobAnalysis, JobMatch
+from .serializers import ResumeAnalysisSerializer, JobAnalysisSerializer, JobMatchSerializer
+from .services import analyze_resume_text, analyze_job_description, match_skills, AIServiceError
+from .utils import extract_text_from_pdf, reconcile_matches, compute_score
 
 MIN_TEXT_LENGTH = 100
 
@@ -86,3 +87,73 @@ class JobAnalysisView(APIView):
         except JobAnalysis.DoesNotExist:
             return Response({"detail": "No analysis yet."}, status=status.HTTP_404_NOT_FOUND)
         return Response(JobAnalysisSerializer(analysis).data)
+
+class JobMatchView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        resume_id = request.data.get('resume_id')
+        job_id = request.data.get('job_id')
+        if not resume_id or not job_id:
+            return Response({"detail": "resume_id and job_id are required."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            resume = Resume.objects.get(id=resume_id, user=request.user)
+            job = Job.objects.get(id=job_id, user=request.user)
+        except (Resume.DoesNotExist, Job.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "Resume or job not found."},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            resume_analysis = resume.analysis
+        except ResumeAnalysis.DoesNotExist:
+            return Response({"detail": "Analyze this resume first (Resumes page)."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        try:
+            job_analysis = job.analysis
+        except JobAnalysis.DoesNotExist:
+            return Response({"detail": "Analyze this job description first (Jobs page)."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        resume_skills = resume_analysis.result.get('skills', [])
+        required = job_analysis.result.get('required_skills', [])
+        preferred = job_analysis.result.get('preferred_skills', [])
+
+        if not resume_skills:
+            return Response({"detail": "No skills were found in this resume's analysis."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if not required and not preferred:
+            return Response(
+                {"detail": "The job analysis found no skills to compare. Add more detail to the description and re-analyze."},
+                status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            llm = match_skills(resume_skills, required, preferred)
+        except AIServiceError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        matched_req, missing_req = reconcile_matches(required, llm.get('matched_required', []))
+        matched_pref, missing_pref = reconcile_matches(preferred, llm.get('matched_preferred', []))
+        score = compute_score(len(matched_req), len(required), len(matched_pref), len(preferred))
+
+        result = {
+            "matched_required": matched_req,
+            "missing_required": missing_req,
+            "matched_preferred": matched_pref,
+            "missing_preferred": missing_pref,
+            "recommendation": str(llm.get('recommendation', ''))[:1000],
+        }
+        match, _ = JobMatch.objects.update_or_create(
+            resume=resume, job=job, defaults={"score": score, "result": result}
+        )
+        return Response(JobMatchSerializer(match).data, status=status.HTTP_200_OK)
+
+    def get(self, request):
+        matches = JobMatch.objects.filter(
+            job__user=request.user, resume__user=request.user
+        ).select_related('resume')
+        job_id = request.query_params.get('job')
+        if job_id and job_id.isdigit():
+            matches = matches.filter(job_id=job_id)
+        return Response(JobMatchSerializer(matches, many=True).data)

@@ -2,11 +2,11 @@ import json
 import logging
 from django.conf import settings
 from google import genai
-from .prompts import RESUME_ANALYSIS_PROMPT, JOB_ANALYSIS_PROMPT
+from .prompts import RESUME_ANALYSIS_PROMPT, JOB_ANALYSIS_PROMPT, MATCH_PROMPT
 
 logger = logging.getLogger(__name__)
 
-MODEL_NAME = "gemini-3.8-flash"
+MODEL_NAME = "gemini-3.1-flash-lite"
 
 
 class AIServiceError(Exception):
@@ -48,3 +48,14 @@ def analyze_resume_text(resume_text):
 
 def analyze_job_description(job_description):
     return _generate_json(JOB_ANALYSIS_PROMPT.format(job_description=job_description))
+
+def match_skills(resume_skills, required_skills, preferred_skills):
+    prompt = MATCH_PROMPT.format(
+        resume_skills=json.dumps(resume_skills),
+        required_skills=json.dumps(required_skills),
+        preferred_skills=json.dumps(preferred_skills),
+    )
+    data = _generate_json(prompt)
+    if not isinstance(data, dict):
+        raise AIServiceError("The AI returned an unexpected response. Please try again.")
+    return data

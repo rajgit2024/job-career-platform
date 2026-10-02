@@ -95,6 +95,7 @@ export default function JobsList() {
                     : job.analysis ? 'Re-analyze JD' : 'Analyze JD'}
                 </button>
                 <Link to={`/jobs/${job.id}/edit`} className="text-blue-600">Edit</Link>
+                <Link to={`/jobs/${job.id}/match`} className="text-green-700">Match</Link>
                 <button onClick={() => handleDelete(job.id)} className="text-red-600">
                   Delete
                 </button>

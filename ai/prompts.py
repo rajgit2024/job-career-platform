@@ -52,3 +52,28 @@ Guidelines:
 JOB DESCRIPTION:
 {job_description}
 """
+
+MATCH_PROMPT = """You are matching a candidate's skills against a job's requirements.
+
+CANDIDATE SKILLS: {resume_skills}
+REQUIRED SKILLS: {required_skills}
+PREFERRED SKILLS: {preferred_skills}
+
+A job skill counts as matched if the candidate's list clearly contains it or an
+equivalent (for example "Postgres" = "PostgreSQL", "REST APIs" = "RESTful API design").
+Do NOT count a skill as matched just because a related but different skill is present
+(for example AWS does not imply Azure).
+
+Respond with ONLY a valid JSON object, no markdown code fences, in exactly this shape:
+
+{{
+  "matched_required": ["..."],
+  "matched_preferred": ["..."],
+  "recommendation": "2-3 sentences of practical advice on what to learn or emphasize"
+}}
+
+Rules:
+- Copy skill strings exactly as written in the REQUIRED SKILLS / PREFERRED SKILLS lists.
+- Use an empty list if nothing matches.
+- Do not mention any percentage or score in the recommendation.
+"""

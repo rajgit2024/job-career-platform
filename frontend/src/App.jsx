@@ -7,6 +7,7 @@ import AddJob from './pages/AddJob';
 import EditJob from './pages/EditJob';
 import ProtectedRoute from './components/ProtectedRoute';
 import Resumes from './pages/Resumes';
+import JobMatch from './pages/JobMatch';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/jobs/new" element={<ProtectedRoute><AddJob /></ProtectedRoute>} />
         <Route path="/jobs/:id/edit" element={<ProtectedRoute><EditJob /></ProtectedRoute>} />
         <Route path="/resumes" element={<ProtectedRoute><Resumes /></ProtectedRoute>} />
+        <Route path="/jobs/:id/match" element={<ProtectedRoute><JobMatch /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   );
