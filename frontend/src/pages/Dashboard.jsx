@@ -79,6 +79,7 @@ export default function Dashboard() {
         </button>
         <Link to="/jobs" className="text-blue-600 text-sm">View All →</Link>
         <Link to="/resumes" className="text-blue-600 text-sm">Resumes →</Link>
+        <Link to="/knowledge" className="text-blue-600 text-sm">Knowledge Base →</Link>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">

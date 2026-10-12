@@ -8,6 +8,7 @@ import EditJob from './pages/EditJob';
 import ProtectedRoute from './components/ProtectedRoute';
 import Resumes from './pages/Resumes';
 import JobMatch from './pages/JobMatch';
+import Knowledge from './pages/Knowledge';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/jobs/:id/edit" element={<ProtectedRoute><EditJob /></ProtectedRoute>} />
         <Route path="/resumes" element={<ProtectedRoute><Resumes /></ProtectedRoute>} />
         <Route path="/jobs/:id/match" element={<ProtectedRoute><JobMatch /></ProtectedRoute>} />
+        <Route path="/knowledge" element={<ProtectedRoute><Knowledge /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   );

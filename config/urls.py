@@ -14,6 +14,7 @@ urlpatterns = [
     path('api/', include('jobs.urls')),
     path('api/', include('resumes.urls')),
     path('api/ai/', include('ai.urls')),
+    path('api/rag/', include('rag.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
