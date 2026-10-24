@@ -1,3 +1,4 @@
+import re
 def chunk_text(text, max_chars=1000, overlap=150):
     """
     Split text into overlapping chunks of at most max_chars characters.
@@ -31,3 +32,20 @@ def chunk_text(text, max_chars=1000, overlap=150):
             start = next_space + 1
 
     return chunks
+
+def clean_citations(answer, source_count):
+    """
+    Remove citations like [7] that don't match a real source.
+    Returns (cleaned_answer, sorted list of the valid source numbers cited).
+    """
+    cited = set()
+
+    def check(match):
+        number = int(match.group(1))
+        if 1 <= number <= source_count:
+            cited.add(number)
+            return match.group(0)
+        return ""  # invalid citation: drop it
+
+    cleaned = re.sub(r"\[(\d+)\]", check, answer)
+    return cleaned.strip(), sorted(cited)

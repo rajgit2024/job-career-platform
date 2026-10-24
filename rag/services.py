@@ -14,6 +14,8 @@ from .utils import chunk_text
 logger = logging.getLogger(__name__)
 
 EMBEDDING_MODEL = "gemini-embedding-001"
+TOP_K = 5
+MIN_SIMILARITY = 0.5
 
 
 def embed_text(text, task_type):

@@ -1,9 +1,11 @@
-from django.db import models
+import uuid
+
 from django.contrib.auth.models import User
+from django.db import models
 
 
 def resume_upload_path(instance, filename):
-    return f'resumes/user_{instance.user.id}/{filename}'
+    return f'resumes/user_{instance.user.id}/{uuid.uuid4().hex}.pdf'
 
 
 class Resume(models.Model):
