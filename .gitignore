@@ -28,3 +28,9 @@ staticfiles/
 # OS
 .DS_Store
 Thumbs.db
+
+.env.prod
+deploy/static/
+media/
+staticfiles/
+*.bak

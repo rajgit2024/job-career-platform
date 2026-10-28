@@ -1,8 +1,13 @@
 venv/
 .git/
+.github/
 .env
+.env.prod
 __pycache__/
 *.pyc
 media/
+deploy/
+frontend/
 db.sqlite3
-frontend/node_modules/
+staticfiles/
+*.bak
