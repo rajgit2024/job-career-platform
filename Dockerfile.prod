@@ -1,3 +1,4 @@
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,12 +9,19 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Non-root user (uid 1000 matches the default Ubuntu user on EC2)
+# Create application user
 RUN useradd --create-home --uid 1000 app
+
+# Copy project files with correct ownership
 COPY --chown=app:app . .
+
+# Create writable directories for static and uploaded files
+RUN mkdir -p /app/staticfiles /app/media \
+    && chown -R app:app /app/staticfiles /app/media
+
+# Run application as non-root user
 USER app
 
-EXPOSE 8000
+EXPOSE 10000
 
-# 120s timeout because the AI agent can take 30+ seconds
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120 --access-logfile - --error-logfile -"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-10000} --workers 2 --timeout 120 --access-logfile - --error-logfile -"]

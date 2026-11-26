@@ -37,3 +37,5 @@ deploy/static/
 media/
 staticfiles/
 *.bak
+*.patch
+*.dump
