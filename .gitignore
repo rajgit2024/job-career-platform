@@ -9,8 +9,11 @@ env/
 .venv/
 media/
 # Environment variables
+# Environment variables
 .env
 .env.*
+!.env.example
+!.env.prod.example
 postgres_data/
 # SQLite database
 *.sqlite3
