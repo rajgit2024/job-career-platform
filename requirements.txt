@@ -12,3 +12,4 @@ google-genai>=1.0
 gunicorn>=22.0
 dj-database-url>=2.2,<3.0
 whitenoise>=6.8
+django-storages[s3]>=1.14,<2

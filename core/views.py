@@ -7,3 +7,5 @@ from rest_framework.response import Response
 @permission_classes([AllowAny])
 def ping(request):
     return Response({"status": "ok", "message": "Django + DRF is alive"})
+
+
