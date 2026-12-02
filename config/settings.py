@@ -148,8 +148,18 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Added backblaze s3 for storage
-STORAGES = {
-    "default": {
+# ---------- Storage configuration ----------
+
+B2_CONFIGURED = all([
+    os.environ.get("AWS_STORAGE_BUCKET_NAME"),
+    os.environ.get("AWS_ACCESS_KEY_ID"),
+    os.environ.get("AWS_SECRET_ACCESS_KEY"),
+    os.environ.get("AWS_S3_ENDPOINT_URL"),
+    os.environ.get("AWS_S3_REGION_NAME"),
+])
+
+if B2_CONFIGURED:
+    DEFAULT_STORAGE = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
             "bucket_name": os.environ.get("AWS_STORAGE_BUCKET_NAME"),
@@ -163,7 +173,14 @@ STORAGES = {
             "querystring_auth": True,
             "file_overwrite": False,
         },
-    },
+    }
+else:
+    DEFAULT_STORAGE = {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    }
+
+STORAGES = {
+    "default": DEFAULT_STORAGE,
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
