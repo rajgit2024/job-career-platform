@@ -1,3 +1,11 @@
+from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.db import connection
+from google import genai
+from google.genai import types
+
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
@@ -5,7 +13,7 @@ from rest_framework import status, permissions
 from resumes.models import Resume
 from .models import ResumeAnalysis
 from .serializers import ResumeAnalysisSerializer
-from .services import analyze_resume_text, AIServiceError
+from .services import analyze_resume_text, AIServiceError, MODEL_NAME
 from .utils import extract_text_from_pdf
 from jobs.models import Job
 
@@ -157,3 +165,55 @@ class JobMatchView(APIView):
         if job_id and job_id.isdigit():
             matches = matches.filter(job_id=job_id)
         return Response(JobMatchSerializer(matches, many=True).data)
+
+def _probe(fn):
+    """Run one check; return 'ok' or the real error type plus a short message."""
+    try:
+        fn()
+        return "ok"
+    except Exception as exc:
+        return f"FAILED: {type(exc).__name__}: {str(exc)[:200]}"
+
+
+class AiHealthView(APIView):
+    """TEMPORARY diagnostic: shows which part of the AI setup is broken in production."""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai'
+
+    def get(self, request):
+        def gemini_text():
+            client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            client.models.generate_content(model=MODEL_NAME, contents="Reply with the single word: ok")
+
+        def gemini_embedding():
+            client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            client.models.embed_content(
+                model="gemini-embedding-001",
+                contents="hello",
+                config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY", output_dimensionality=768),
+            )
+
+        def storage():
+            name = default_storage.save("healthcheck/ping.txt", ContentFile(b"ok"))
+            try:
+                if not default_storage.exists(name):
+                    raise RuntimeError("file was saved but cannot be found")
+            finally:
+                default_storage.delete(name)
+
+        def pgvector():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+                if cursor.fetchone() is None:
+                    raise RuntimeError("vector extension is not installed in this database")
+
+        return Response({
+            "gemini_key_set": bool(settings.GEMINI_API_KEY),
+            "model": MODEL_NAME,
+            "storage_backend": type(default_storage).__name__,
+            "gemini_text": _probe(gemini_text),
+            "gemini_embedding": _probe(gemini_embedding),
+            "storage_write": _probe(storage),
+            "pgvector": _probe(pgvector),
+        })
