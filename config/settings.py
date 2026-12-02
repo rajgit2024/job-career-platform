@@ -156,7 +156,7 @@ STORAGES = {
             "access_key": os.environ.get("AWS_ACCESS_KEY_ID"),
             "secret_key": os.environ.get("AWS_SECRET_ACCESS_KEY"),
             "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL"),
-            "region_name": os.environ.get("AWS_S3_REGION_NAME"),
+            "region_name": os.environ.get("AWS_S3_REGION_NAME", "auto"),
             "addressing_style": "path",
             "signature_version": "s3v4",
             "default_acl": None,
