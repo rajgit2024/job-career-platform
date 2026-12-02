@@ -4,7 +4,7 @@ from django.conf import settings
 from google import genai
 from google.genai import types
 
-from ai.services import AIServiceError, MODEL_NAME
+from ai.services import AIServiceError, friendly_error, generate_content_resilient
 from .prompts import AGENT_SYSTEM_PROMPT
 from .tools import build_tools
 
@@ -33,15 +33,17 @@ def run_agent(user, question):
     )
     contents = [types.Content(role="user", parts=[types.Part(text=question)])]
     steps = []
+    
+    active_model = None  # set after the first call, so later steps never switch models mid-conversation
 
     for _ in range(MAX_STEPS):
         try:
-            response = client.models.generate_content(
-                model=MODEL_NAME, contents=contents, config=config
+            response, active_model = generate_content_resilient(
+                client, contents, config, models=[active_model] if active_model else None
             )
         except Exception as exc:
             logger.error("Agent model call failed: %s: %s", type(exc).__name__, exc)
-            raise AIServiceError("Could not reach the AI service. Please try again shortly.")
+            raise AIServiceError(friendly_error(exc))
 
         calls = response.function_calls or []
 

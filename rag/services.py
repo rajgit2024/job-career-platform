@@ -7,7 +7,7 @@ from google import genai
 from google.genai import types
 from pgvector.django import CosineDistance
 
-from ai.services import AIServiceError
+from ai.services import AIServiceError, call_with_retries, friendly_error
 from .models import DocumentChunk, KnowledgeDocument, EMBEDDING_DIMS
 from .utils import chunk_text
 
@@ -28,18 +28,20 @@ def embed_text(text, task_type):
 
     client = genai.Client(api_key=settings.GEMINI_API_KEY)
     try:
-        response = client.models.embed_content(
-            model=EMBEDDING_MODEL,
-            contents=text,
-            config=types.EmbedContentConfig(
-                task_type=task_type,
-                output_dimensionality=EMBEDDING_DIMS,
-            ),
+        response = call_with_retries(
+            lambda: client.models.embed_content(
+                model=EMBEDDING_MODEL,
+                contents=text,
+                config=types.EmbedContentConfig(
+                    task_type=task_type,
+                    output_dimensionality=EMBEDDING_DIMS,
+                ),
+            )
         )
         values = response.embeddings[0].values
     except Exception as exc:
         logger.error("Gemini embedding call failed: %s: %s", type(exc).__name__, exc)
-        raise AIServiceError("Could not reach the AI service. Please try again shortly.")
+        raise AIServiceError(friendly_error(exc))
 
     if len(values) != EMBEDDING_DIMS:
         logger.error("Embedding length %s, expected %s", len(values), EMBEDDING_DIMS)

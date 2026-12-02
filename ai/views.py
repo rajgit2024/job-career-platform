@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
+from django.core.files.storage import default_storage, storages
 from django.db import connection
 from google import genai
 from google.genai import types
@@ -13,7 +13,7 @@ from rest_framework import status, permissions
 from resumes.models import Resume
 from .models import ResumeAnalysis
 from .serializers import ResumeAnalysisSerializer
-from .services import analyze_resume_text, AIServiceError, MODEL_NAME
+from .services import analyze_resume_text, AIServiceError, MODEL_NAME,generate_content_resilient
 from .utils import extract_text_from_pdf
 from jobs.models import Job
 
@@ -184,7 +184,7 @@ class AiHealthView(APIView):
     def get(self, request):
         def gemini_text():
             client = genai.Client(api_key=settings.GEMINI_API_KEY)
-            client.models.generate_content(model=MODEL_NAME, contents="Reply with the single word: ok")
+            generate_content_resilient(client, "Reply with the single word: ok")
 
         def gemini_embedding():
             client = genai.Client(api_key=settings.GEMINI_API_KEY)

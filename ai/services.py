@@ -1,19 +1,74 @@
 import json
 import logging
+import os
+import time
+
 from django.conf import settings
 from google import genai
+
 from .prompts import (
     RESUME_ANALYSIS_PROMPT, JOB_ANALYSIS_PROMPT, MATCH_PROMPT, RAG_ANSWER_PROMPT,
 )
 
 logger = logging.getLogger(__name__)
 
-MODEL_NAME = "gemini-3.1-flash-lite"  # keep whatever model name is working for you
+MODEL_NAME = "gemini-3.1-flash-lite"
+# Optional comma-separated list, e.g. GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite
+FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MODELS", "").split(",") if m.strip()]
+
+RETRY_DELAYS = (1, 2)  # seconds to wait between attempts on the same model
+TRANSIENT_CODES = {429, 500, 502, 503, 504}
 
 
 class AIServiceError(Exception):
     """Raised when the AI analysis cannot be completed."""
     pass
+
+
+def _is_transient(exc):
+    """True for 'busy / rate limited' errors that are worth retrying."""
+    return getattr(exc, "code", None) in TRANSIENT_CODES
+
+
+def friendly_error(exc):
+    if _is_transient(exc):
+        return "The AI service is busy right now. Please try again in a minute."
+    return "Could not reach the AI service. Please try again shortly."
+
+
+def call_with_retries(fn):
+    """Run fn(), retrying briefly while Google reports overload (503) or a rate limit (429)."""
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            if not _is_transient(exc) or attempt == len(RETRY_DELAYS):
+                raise
+            logger.warning("Gemini busy (%s), retrying in %ss", type(exc).__name__, RETRY_DELAYS[attempt])
+            time.sleep(RETRY_DELAYS[attempt])
+
+
+def generate_content_resilient(client, contents, config=None, models=None):
+    """
+    Call Gemini with brief retries; if the model stays overloaded, try the fallback models.
+    Returns (response, model_used).
+    """
+    models = models or [MODEL_NAME, *FALLBACK_MODELS]
+    last_exc = None
+    for index, model in enumerate(models):
+        try:
+            response = call_with_retries(
+                lambda model=model: client.models.generate_content(
+                    model=model, contents=contents, config=config
+                )
+            )
+            return response, model
+        except Exception as exc:
+            last_exc = exc
+            if index == 0 and not _is_transient(exc):
+                raise  # a real error (bad key, bad request): don't hide it behind a fallback
+            logger.warning("Gemini model %s failed (%s), trying the next model", model, type(exc).__name__)
+    raise last_exc
 
 
 def _generate_text(prompt):
@@ -24,11 +79,11 @@ def _generate_text(prompt):
     client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
     try:
-        response = client.models.generate_content(model=MODEL_NAME, contents=prompt)
+        response, _ = generate_content_resilient(client, prompt)
         text = (response.text or "").strip()
     except Exception as exc:
         logger.error("Gemini API call failed: %s: %s", type(exc).__name__, exc)
-        raise AIServiceError("Could not reach the AI service. Please try again shortly.")
+        raise AIServiceError(friendly_error(exc))
 
     if not text:
         logger.error("Gemini returned an empty response")
