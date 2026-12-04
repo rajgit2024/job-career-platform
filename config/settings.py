@@ -12,6 +12,13 @@ def env_list(name, default=""):
     """Read a comma-separated environment variable into a list."""
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
+def _with_scheme(url):
+    """Backblaze shows its endpoint without 'https://', but boto3 requires it."""
+    url = (url or "").strip()
+    if url and not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    return url
+
 
 # ---------- Core / secrets (all from environment variables) ----------
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
@@ -160,7 +167,7 @@ if B2_CONFIGURED:
             "bucket_name": os.environ.get("AWS_STORAGE_BUCKET_NAME"),
             "access_key": os.environ.get("AWS_ACCESS_KEY_ID"),
             "secret_key": os.environ.get("AWS_SECRET_ACCESS_KEY"),
-            "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL"),
+            "endpoint_url": _with_scheme(os.environ.get("AWS_S3_ENDPOINT_URL")),
             "region_name": os.environ.get("AWS_S3_REGION_NAME"),
             "addressing_style": "path",
             "signature_version": "s3v4",
