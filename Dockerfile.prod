@@ -17,7 +17,7 @@ COPY --chown=app:app . .
 # Collect static files for production
 # Uses a dummy SECRET_KEY for the build step and forces DEBUG=False 
 # so WhiteNoise uses CompressedManifestStaticFilesStorage
-RUN SECRET_KEY=build-time-dummy-key DJANGO_DEBUG=False python manage.py collectstatic --noinput
+RUN DJANGO_SECRET_KEY=build-time-dummy-key DJANGO_DEBUG=False python manage.py collectstatic --noinput
 
 # Create writable directories for static and uploaded files
 RUN mkdir -p /app/staticfiles /app/media \

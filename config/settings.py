@@ -138,22 +138,44 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Added backblaze s3 for storage
-STORAGES = {
-    "default": {
+# Backblaze B2 configuration
+
+B2_REQUIRED_VARS = [
+    "AWS_STORAGE_BUCKET_NAME",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_S3_ENDPOINT_URL",
+    "AWS_S3_REGION_NAME",
+]
+
+B2_CONFIGURED = all(
+    os.environ.get(name)
+    for name in B2_REQUIRED_VARS
+)
+
+if B2_CONFIGURED:
+    DEFAULT_STORAGE = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
-            "bucket_name": os.environ["AWS_STORAGE_BUCKET_NAME"],
-            "access_key": os.environ["AWS_ACCESS_KEY_ID"],
-            "secret_key": os.environ["AWS_SECRET_ACCESS_KEY"],
-            "endpoint_url": S3_ENDPOINT_URL,
-            "region_name": os.environ["AWS_S3_REGION_NAME"],
+            "bucket_name": os.environ.get("AWS_STORAGE_BUCKET_NAME"),
+            "access_key": os.environ.get("AWS_ACCESS_KEY_ID"),
+            "secret_key": os.environ.get("AWS_SECRET_ACCESS_KEY"),
+            "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL"),
+            "region_name": os.environ.get("AWS_S3_REGION_NAME"),
             "addressing_style": "path",
             "signature_version": "s3v4",
             "default_acl": None,
-            "querystring_auth": True,   # private bucket: download links are signed and expire
+            "querystring_auth": True,
             "file_overwrite": False,
         },
-    },
+    }
+else:
+    DEFAULT_STORAGE = {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    }
+
+STORAGES = {
+    "default": DEFAULT_STORAGE,
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },

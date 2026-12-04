@@ -3,21 +3,23 @@ __pycache__/
 *.py[cod]
 *.pyo
 
-# Virtual environment
+# Virtual environments
 venv/
 env/
 .venv/
-media/
-# Environment variables
-# Environment variables
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 !.env.prod.example
+
+# Databases and backups
 postgres_data/
-# SQLite database
 *.sqlite3
 db.sqlite3
+*.dump
+*.bak
 
 # Django
 *.log
@@ -32,10 +34,8 @@ staticfiles/
 .DS_Store
 Thumbs.db
 
-.env.prod
+# Deployment
 deploy/static/
-media/
-staticfiles/
-*.bak
+
+# Patches
 *.patch
-*.dump
