@@ -12,6 +12,13 @@ def env_list(name, default=""):
     """Read a comma-separated environment variable into a list."""
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
+def _with_scheme(url):
+    """Backblaze shows its endpoint without 'https://', but boto3 requires it."""
+    url = (url or "").strip()
+    if url and not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    return url
+
 
 # ---------- Core / secrets (all from environment variables) ----------
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
@@ -137,50 +144,42 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# ---------- File storage: Backblaze B2 through its S3-compatible API ----------
-def _with_scheme(url):
-    """NEW: B2 shows its endpoint without 'https://', but boto3 requires it."""
-    url = (url or "").strip()
-    if url and not url.startswith(("http://", "https://")):
-        return f"https://{url}"
-    return url
+# Added backblaze s3 for storage
+# Backblaze B2 configuration
 
+B2_REQUIRED_VARS = [
+    "AWS_STORAGE_BUCKET_NAME",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_S3_ENDPOINT_URL",
+    "AWS_S3_REGION_NAME",
+]
 
-S3_ENDPOINT_URL = _with_scheme(os.environ.get("AWS_S3_ENDPOINT_URL"))
-
-B2_CONFIGURED = all([
-    os.environ.get("AWS_STORAGE_BUCKET_NAME"),
-    os.environ.get("AWS_ACCESS_KEY_ID"),
-    os.environ.get("AWS_SECRET_ACCESS_KEY"),
-    S3_ENDPOINT_URL,
-    os.environ.get("AWS_S3_REGION_NAME"),
-])
-
-# NEW: fail loudly. A server's disk is wiped on every restart, so never silently use it in production.
-if not DEBUG and not B2_CONFIGURED:
-    raise RuntimeError(
-        "Backblaze storage is not configured. Set AWS_STORAGE_BUCKET_NAME, AWS_ACCESS_KEY_ID, "
-        "AWS_SECRET_ACCESS_KEY, AWS_S3_ENDPOINT_URL and AWS_S3_REGION_NAME."
-    )
+B2_CONFIGURED = all(
+    os.environ.get(name)
+    for name in B2_REQUIRED_VARS
+)
 
 if B2_CONFIGURED:
     DEFAULT_STORAGE = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
-            "bucket_name": os.environ["AWS_STORAGE_BUCKET_NAME"],
-            "access_key": os.environ["AWS_ACCESS_KEY_ID"],
-            "secret_key": os.environ["AWS_SECRET_ACCESS_KEY"],
-            "endpoint_url": S3_ENDPOINT_URL,
-            "region_name": os.environ["AWS_S3_REGION_NAME"],
+            "bucket_name": os.environ.get("AWS_STORAGE_BUCKET_NAME"),
+            "access_key": os.environ.get("AWS_ACCESS_KEY_ID"),
+            "secret_key": os.environ.get("AWS_SECRET_ACCESS_KEY"),
+            "endpoint_url": _with_scheme(os.environ.get("AWS_S3_ENDPOINT_URL")),
+            "region_name": os.environ.get("AWS_S3_REGION_NAME"),
             "addressing_style": "path",
             "signature_version": "s3v4",
             "default_acl": None,
-            "querystring_auth": True,   # private bucket: download links are signed and expire
+            "querystring_auth": True,
             "file_overwrite": False,
         },
     }
 else:
-    DEFAULT_STORAGE = {"BACKEND": "django.core.files.storage.FileSystemStorage"}  # local development only
+    DEFAULT_STORAGE = {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    }
 
 STORAGES = {
     "default": DEFAULT_STORAGE,
