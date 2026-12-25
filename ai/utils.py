@@ -1,14 +1,16 @@
 from pypdf import PdfReader
 
 
-def extract_text_from_pdf(file_path):
-    """Extract plain text from a PDF file. Returns a single string."""
-    reader = PdfReader(file_path)
+def extract_text_from_pdf(pdf_file):
+    """Extract plain text from a PDF file or file-like object."""
+    reader = PdfReader(pdf_file)
+
     text_parts = []
     for page in reader.pages:
         page_text = page.extract_text()
         if page_text:
             text_parts.append(page_text)
+
     return "\n".join(text_parts).strip()
 
 
@@ -40,3 +42,12 @@ def compute_score(matched_req, total_req, matched_pref, total_pref):
         raw = (REQUIRED_WEIGHT * matched_req / total_req
                + PREFERRED_WEIGHT * matched_pref / total_pref)
     return int(raw + 0.5)  # round half up
+
+
+def extract_text_from_resume(resume):
+    """
+    Read a resume PDF through Django's configured storage.
+    Works with local storage and Backblaze B2.
+    """
+    with resume.file.open("rb") as pdf_file:
+        return extract_text_from_pdf(pdf_file)

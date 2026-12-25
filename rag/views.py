@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ai.services import AIServiceError
-from ai.utils import extract_text_from_pdf
+from ai.utils import extract_text_from_resume
 from jobs.models import Job
 from resumes.models import Resume
 from .models import DocumentChunk, KnowledgeDocument
@@ -42,7 +42,7 @@ class IndexView(APIView):
         try:
             for resume in Resume.objects.filter(user=user):
                 try:
-                    text = extract_text_from_pdf(resume.file.path)
+                    text = extract_text_from_resume(resume)
                 except Exception:
                     logger.warning("Could not read resume %s", resume.id, exc_info=True)
                     counts["skipped_no_text"] += 1
