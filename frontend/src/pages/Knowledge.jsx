@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getIndexStatus, reindex, searchKnowledge } from '../services/ragService';
+import { useVoxelHud } from '../components/VoxelPlayerHud';
 
 export default function Knowledge() {
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const [status, setStatus] = useState(null);
   const [indexing, setIndexing] = useState(false);
   const [indexMsg, setIndexMsg] = useState('');
   const [indexError, setIndexError] = useState('');
 
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState(null); // null = not searched yet
+  const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
 
@@ -19,7 +21,8 @@ export default function Knowledge() {
       .catch(() => {});
   }, []);
 
-  const handleIndex = async () => {
+  const handleIndex = async (e) => {
+    triggerAction('MINE', e?.clientX);
     setIndexError('');
     setIndexMsg('');
     setIndexing(true);
@@ -39,6 +42,7 @@ export default function Knowledge() {
 
   const handleSearch = async (e) => {
     e.preventDefault();
+    triggerAction('FIND');
     setSearchError('');
     setSearching(true);
     try {
@@ -52,33 +56,34 @@ export default function Knowledge() {
   };
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
-      <Link to="/dashboard" className="text-sm text-blue-600">← Dashboard</Link>
-      <h1 className="text-2xl font-bold mt-2 mb-6">Career Knowledge Base</h1>
+    <div className="mx-auto max-w-2xl p-4 sm:p-8">
+      <Link to="/dashboard" className="text-sm font-medium text-brand hover:underline">← Dashboard</Link>
+      <h1 className="font-pixel mt-2 mb-6 text-lg text-fg sm:text-xl">Career Knowledge Base</h1>
 
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
-        <p className="text-sm text-gray-600 mb-3">
+      <div className="voxel-panel mb-6 p-4">
+        <p className="mb-3 font-mono text-sm text-muted">
           {status
             ? `${status.documents} documents, ${status.chunks} searchable chunks.`
             : 'Loading status...'}
         </p>
         <button
           onClick={handleIndex}
+          onMouseEnter={(e) => hoverLabel('INDEX', e.clientX)}
           disabled={indexing}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+          className="voxel-btn bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {indexing ? 'Indexing... (this can take a while)' : 'Build / update index'}
         </button>
-        {indexMsg && <p className="text-sm text-green-700 mt-3">{indexMsg}</p>}
-        {indexError && <p className="text-sm text-red-600 mt-3">{indexError}</p>}
+        {indexMsg && <p className="mt-3 text-sm text-emerald-500">{indexMsg}</p>}
+        {indexError && <p className="mt-3 text-sm text-red-500">{indexError}</p>}
       </div>
 
-      <form onSubmit={handleSearch} className="flex gap-3 mb-2">
+      <form onSubmit={handleSearch} className="mb-2 flex gap-3">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="e.g. experience building backend APIs"
-          className="flex-1 border rounded px-3 py-2"
+          className="voxel-input flex-1 px-3 py-2 text-sm"
           minLength={3}
           maxLength={500}
           required
@@ -86,34 +91,34 @@ export default function Knowledge() {
         <button
           type="submit"
           disabled={searching}
-          className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+          className="voxel-btn bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {searching ? 'Searching...' : 'Search'}
         </button>
       </form>
-      {searchError && <p className="text-red-600 text-sm mb-3">{searchError}</p>}
+      {searchError && <p className="mb-3 text-sm text-red-500">{searchError}</p>}
 
       {results && results.length === 0 && (
-        <p className="text-gray-500 mt-4">
+        <p className="mt-4 text-muted">
           Nothing found. Build the index first, or add resumes and job descriptions.
         </p>
       )}
 
       <div className="mt-4 space-y-3">
         {results?.map((r) => (
-          <div key={r.chunk_id} className="bg-white rounded-lg shadow p-4">
-            <div className="flex justify-between items-center mb-2">
-              <p className="text-sm font-medium">
+          <div key={r.chunk_id} className="voxel-panel p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-fg">
                 {r.title}{' '}
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-muted">
                   ({r.source_type === 'resume' ? 'resume' : 'job'})
                 </span>
               </p>
-              <span className="text-xs px-2 py-1 rounded bg-indigo-100 text-indigo-800">
+              <span className="voxel-panel-subtle px-2 py-0.5 font-mono text-xs text-fg">
                 {Math.max(0, Math.round(r.similarity * 100))}% similar
               </span>
             </div>
-            <p className="text-sm text-gray-700 line-clamp-4">{r.text}</p>
+            <p className="line-clamp-4 text-sm text-muted">{r.text}</p>
           </div>
         ))}
       </div>

@@ -4,6 +4,7 @@ import { useTheme } from './context/ThemeContext';
 import { UserProvider } from './context/UserContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/AppLayout';
+import { VoxelHudProvider } from './components/VoxelPlayerHud';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
@@ -32,7 +33,9 @@ export default function App() {
           element={
             <ProtectedRoute>
               <UserProvider>
-                <AppLayout />
+                <VoxelHudProvider>
+                  <AppLayout />
+                </VoxelHudProvider>
               </UserProvider>
             </ProtectedRoute>
           }

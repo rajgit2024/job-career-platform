@@ -3,27 +3,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f5f6fb;
-  --surface: #ffffff;
-  --surface-2: #eef0f7;
-  --fg: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --brand: #6366f1;
+  --bg: #dce8d5;
+  --surface: #f4f7ef;
+  --surface-2: #e2eadb;
+  --fg: #182018;
+  --muted: #4b5d4b;
+  --line: #233023;
+  --brand: #3b82f6;
+  --voxel-grass: #5d9c3b;
+  --voxel-dirt: #7c5333;
+  --voxel-shadow: #233023;
 }
 
 .dark {
-  --bg: #0b1020;
-  --surface: #131a2e;
-  --surface-2: #1b2440;
-  --fg: #e8ecf8;
-  --muted: #94a3c0;
-  --line: #263052;
-  --brand: #818cf8;
+  --bg: #0b1018;
+  --surface: #141c29;
+  --surface-2: #1d283a;
+  --fg: #eef3ff;
+  --muted: #9fb0cc;
+  --line: #3b4d6b;
+  --brand: #60a5fa;
+  --voxel-grass: #4c8c2b;
+  --voxel-dirt: #694428;
+  --voxel-shadow: #05080e;
 }
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-pixel: "Press Start 2P", "JetBrains Mono", monospace;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -42,16 +50,92 @@ html.dark {
 
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(
-    60rem 28rem at 50% -8rem,
-    color-mix(in srgb, var(--brand) 14%, transparent),
-    transparent
-  );
-  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--line) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line) 12%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
+  padding-bottom: 5.5rem;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--brand) 30%, transparent);
+  background: color-mix(in srgb, var(--voxel-grass) 40%, transparent);
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.03em;
+}
+
+.voxel-panel {
+  background-color: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 var(--voxel-shadow);
+}
+
+.voxel-panel-subtle {
+  background-color: var(--surface-2);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 var(--voxel-shadow);
+}
+
+.voxel-btn {
+  border: 2px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 var(--voxel-shadow);
+  transition: transform 90ms steps(2), box-shadow 90ms steps(2), filter 120ms ease;
+}
+
+.voxel-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.voxel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--voxel-shadow);
+}
+
+.voxel-input {
+  background-color: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 2px;
+  box-shadow: inset 2px 2px 0 color-mix(in srgb, var(--voxel-shadow) 22%, transparent);
+}
+
+.voxel-input::placeholder {
+  color: var(--muted);
+}
+
+@keyframes voxel-hop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-9px); }
+}
+
+@keyframes voxel-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.animate-voxel-hop {
+  animation: voxel-hop 360ms steps(4);
+}
+
+.animate-voxel-bob {
+  animation: voxel-bob 1.2s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voxel-hop,
+  .animate-voxel-bob {
+    animation: none;
+  }
+  .voxel-btn {
+    transition: none;
+  }
 }

@@ -20,6 +20,7 @@ import { useUser } from '../context/UserContext';
 import { logout } from '../services/authService';
 import { APP_NAME } from '../utils/brand';
 import { Avatar, cn } from './ui';
+import { useVoxelHud } from './VoxelPlayerHud';
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -30,19 +31,21 @@ const NAV = [
   { to: '/agent', label: 'Agent', icon: Bot },
 ];
 
-// Turn this on in the next step, once every page is restyled for dark mode
-const SHOW_THEME_TOGGLE = false;
+const SHOW_THEME_TOGGLE = true;
 
 const navClass = ({ isActive }) =>
   cn(
-    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-    isActive ? 'bg-brand/10 text-brand' : 'text-muted hover:bg-surface-2 hover:text-fg',
+    'voxel-btn flex items-center gap-2 px-3 py-1.5 text-sm font-medium',
+    isActive
+      ? 'bg-[var(--voxel-grass)] text-white'
+      : 'bg-surface-2 text-fg hover:bg-surface',
   );
 
 export default function AppLayout() {
   const { logoutUser } = useAuth();
   const { theme, toggle } = useTheme();
   const { user } = useUser();
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -50,13 +53,11 @@ export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuRef = useRef(null);
 
-  // Close menus when the page changes
   useEffect(() => {
     setMenuOpen(false);
     setMobileOpen(false);
   }, [location.pathname]);
 
-  // Close the avatar menu when clicking outside it
   useEffect(() => {
     const onMouseDown = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
@@ -75,18 +76,29 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-line bg-surface/80 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b-2 border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-          <Link to="/dashboard" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
+          <Link
+            to="/dashboard"
+            onClick={(e) => triggerAction('HOME', e.clientX)}
+            onMouseEnter={(e) => hoverLabel('SPAWN', e.clientX)}
+            className="flex items-center gap-2.5"
+          >
+            <div className="voxel-btn flex h-9 w-9 items-center justify-center bg-[var(--voxel-grass)] text-white">
               <Briefcase className="h-5 w-5" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-fg">{APP_NAME}</span>
+            <span className="font-pixel text-xs tracking-tight text-fg sm:text-sm">{APP_NAME}</span>
           </Link>
 
-          <nav className="ml-6 hidden items-center gap-1 lg:flex">
+          <nav className="ml-6 hidden items-center gap-2 lg:flex">
             {NAV.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} className={navClass}>
+              <NavLink
+                key={to}
+                to={to}
+                className={navClass}
+                onMouseEnter={(e) => hoverLabel(label, e.clientX)}
+                onClick={(e) => triggerAction(label, e.clientX)}
+              >
                 <Icon className="h-4 w-4" />
                 {label}
               </NavLink>
@@ -96,8 +108,11 @@ export default function AppLayout() {
           <div className="ml-auto flex items-center gap-2">
             {SHOW_THEME_TOGGLE && (
               <button
-                onClick={toggle}
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-muted transition hover:bg-surface-2 hover:text-fg"
+                onClick={(e) => {
+                  triggerAction(theme === 'dark' ? 'DAY' : 'NIGHT', e.clientX);
+                  toggle();
+                }}
+                className="voxel-btn flex h-10 w-10 items-center justify-center bg-surface-2 text-fg"
                 aria-label="Toggle dark mode"
               >
                 {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -107,7 +122,7 @@ export default function AppLayout() {
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-xl p-1 pr-2 transition hover:bg-surface-2"
+                className="voxel-btn flex items-center gap-2 bg-surface-2 p-1 pr-2 text-fg"
                 aria-label="Account menu"
               >
                 <Avatar name={displayName} size="sm" />
@@ -115,14 +130,14 @@ export default function AppLayout() {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+                <div className="voxel-panel absolute right-0 mt-2 w-60 p-1.5">
                   <div className="border-b border-line px-3 py-2.5">
                     <p className="truncate text-sm font-semibold text-fg">{displayName}</p>
                     {user?.email && <p className="truncate text-xs text-muted">{user.email}</p>}
                   </div>
                   <button
                     onClick={handleLogout}
-                    className="mt-1.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-500 transition hover:bg-red-500/10"
+                    className="mt-1.5 flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-red-500 transition hover:bg-red-500/10"
                   >
                     <LogOut className="h-4 w-4" />
                     Sign out
@@ -133,7 +148,7 @@ export default function AppLayout() {
 
             <button
               onClick={() => setMobileOpen((o) => !o)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-muted transition hover:bg-surface-2 lg:hidden"
+              className="voxel-btn flex h-10 w-10 items-center justify-center bg-surface-2 text-fg lg:hidden"
               aria-label="Open menu"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -142,10 +157,15 @@ export default function AppLayout() {
         </div>
 
         {mobileOpen && (
-          <nav className="border-t border-line px-4 py-3 lg:hidden">
-            <div className="mx-auto grid max-w-6xl gap-1">
+          <nav className="border-t-2 border-line bg-surface px-4 py-3 lg:hidden">
+            <div className="mx-auto grid max-w-6xl gap-2">
               {NAV.map(({ to, label, icon: Icon }) => (
-                <NavLink key={to} to={to} className={navClass}>
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={navClass}
+                  onClick={(e) => triggerAction(label, e.clientX)}
+                >
                   <Icon className="h-4 w-4" />
                   {label}
                 </NavLink>
@@ -158,6 +178,22 @@ export default function AppLayout() {
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>
+    </div>
+  );
+}
+
+export function VoxelResultCard({ title, badge, children }) {
+  return (
+    <div className="voxel-panel-subtle mt-3 p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        {title && <h3 className="font-pixel text-xs text-fg">{title}</h3>}
+        {badge && (
+          <span className="voxel-panel px-2 py-0.5 font-mono text-xs text-fg">
+            {badge}
+          </span>
+        )}
+      </div>
+      <div className="space-y-2 text-sm text-fg">{children}</div>
     </div>
   );
 }
