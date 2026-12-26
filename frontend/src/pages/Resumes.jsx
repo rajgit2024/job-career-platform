@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import { getResumes, uploadResume, deleteResume } from '../services/resumeService';
 import { analyzeResume, getResumeAnalysis } from '../services/aiService';
 import AnalysisResult from '../components/AnalysisResult';
+import { useVoxelHud } from '../components/VoxelPlayerHud';
 
 export default function Resumes() {
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
-  // Per-resume state, keyed by resume id, so multiple resumes don't interfere with each other
-  const [analyses, setAnalyses] = useState({});     // { [resumeId]: resultObject }
-  const [analyzing, setAnalyzing] = useState({});   // { [resumeId]: true/false }
+  const [analyses, setAnalyses] = useState({});
+  const [analyzing, setAnalyzing] = useState({});
   const [analysisErrors, setAnalysisErrors] = useState({});
 
   useEffect(() => {
@@ -24,7 +25,6 @@ export default function Resumes() {
       const res = await getResumes();
       const list = res.data.results ?? res.data;
       setResumes(list);
-      // Check for existing analyses so we don't force a re-run on every visit
       list.forEach((r) => checkExistingAnalysis(r.id));
     } catch {
       setError('Could not load resumes. Please refresh.');
@@ -38,13 +38,14 @@ export default function Resumes() {
       const res = await getResumeAnalysis(resumeId);
       setAnalyses((prev) => ({ ...prev, [resumeId]: res.data.result }));
     } catch {
-      // 404 just means "not analyzed yet" — not an error worth surfacing
+      // 404 just means "not analyzed yet"
     }
   };
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    triggerAction('LOOT', e.clientX);
     setError('');
     setUploading(true);
     try {
@@ -64,7 +65,8 @@ export default function Resumes() {
     fetchResumes();
   };
 
-  const handleAnalyze = async (resumeId) => {
+  const handleAnalyze = async (resumeId, e) => {
+    triggerAction('SCAN', e?.clientX);
     setAnalysisErrors((prev) => ({ ...prev, [resumeId]: '' }));
     setAnalyzing((prev) => ({ ...prev, [resumeId]: true }));
     try {
@@ -79,46 +81,57 @@ export default function Resumes() {
   };
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">My Resumes</h1>
+    <div className="mx-auto max-w-2xl p-4 sm:p-8">
+      <h1 className="font-pixel mb-6 text-lg text-fg sm:text-xl">My Resumes</h1>
 
-      <label className="inline-block bg-blue-600 text-white px-4 py-2 rounded cursor-pointer hover:bg-blue-700 mb-4">
+      <label
+        onMouseEnter={(e) => hoverLabel('UPLOAD', e.clientX)}
+        className="voxel-btn mb-5 inline-block cursor-pointer bg-[var(--voxel-grass)] px-4 py-2 text-sm font-semibold text-white"
+      >
         {uploading ? 'Uploading...' : 'Upload PDF'}
         <input type="file" accept=".pdf" onChange={handleFileChange} className="hidden" disabled={uploading} />
       </label>
 
-      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+      {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
 
-      <div className="bg-white rounded-lg shadow divide-y">
+      <div className="voxel-panel divide-y divide-line">
         {loading ? (
-          <p className="p-4 text-gray-500">Loading resumes...</p>
+          <p className="p-4 text-muted">Loading resumes...</p>
         ) : resumes.length === 0 ? (
-          <p className="p-4 text-gray-500">No resumes uploaded yet.</p>
+          <p className="p-4 text-muted">No resumes uploaded yet.</p>
         ) : (
           resumes.map((r) => (
             <div key={r.id} className="p-4">
-              <div className="flex justify-between items-center">
-                <a href={r.file} target="_blank" rel="noopener noreferrer" className="text-blue-600">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <a
+                  href={r.file}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-brand underline"
+                >
                   {r.original_filename}
                 </a>
-                <div className="flex gap-3 text-sm items-center">
+                <div className="flex items-center gap-2 text-sm">
                   <button
-                    onClick={() => handleAnalyze(r.id)}
+                    onClick={(e) => handleAnalyze(r.id, e)}
                     disabled={analyzing[r.id]}
-                    className="text-indigo-600 disabled:opacity-50"
+                    className="voxel-btn bg-indigo-600 px-3 py-1 text-white disabled:opacity-50"
                   >
                     {analyzing[r.id]
                       ? 'Analyzing... (this can take a few seconds)'
                       : analyses[r.id] ? 'Re-analyze' : 'Analyze'}
                   </button>
-                  <button onClick={() => handleDelete(r.id)} className="text-red-600">
+                  <button
+                    onClick={() => handleDelete(r.id)}
+                    className="voxel-btn bg-red-600 px-3 py-1 text-white"
+                  >
                     Delete
                   </button>
                 </div>
               </div>
 
               {analysisErrors[r.id] && (
-                <p className="text-red-600 text-sm mt-2">{analysisErrors[r.id]}</p>
+                <p className="mt-2 text-sm text-red-500">{analysisErrors[r.id]}</p>
               )}
 
               {analyses[r.id] && <AnalysisResult result={analyses[r.id]} />}

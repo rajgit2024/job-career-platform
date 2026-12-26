@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { askAgent } from '../services/agentService';
+import { useVoxelHud } from '../components/VoxelPlayerHud';
 
 const EXAMPLES = [
   'Which of my saved jobs fits my skills best?',
@@ -9,6 +10,7 @@ const EXAMPLES = [
 ];
 
 export default function Agent() {
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -16,6 +18,7 @@ export default function Agent() {
 
   const handleAsk = async (e) => {
     e.preventDefault();
+    triggerAction('AGENT');
     setError('');
     setResult(null);
     setLoading(true);
@@ -30,10 +33,10 @@ export default function Agent() {
   };
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
-      <Link to="/dashboard" className="text-sm text-blue-600">← Dashboard</Link>
-      <h1 className="text-2xl font-bold mt-2 mb-1">AI Career Agent</h1>
-      <p className="text-sm text-gray-500 mb-6">
+    <div className="mx-auto max-w-2xl p-4 sm:p-8">
+      <Link to="/dashboard" className="text-sm font-medium text-brand hover:underline">← Dashboard</Link>
+      <h1 className="font-pixel mt-2 mb-1 text-lg text-fg sm:text-xl">AI Career Agent</h1>
+      <p className="mb-6 text-sm text-muted">
         The agent decides which of your data to look up. It can read your jobs, resumes and
         documents, and it never changes anything.
       </p>
@@ -43,19 +46,23 @@ export default function Agent() {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask about your jobs, resume, or what to do next..."
-          className="w-full border rounded px-3 py-2 mb-2"
+          className="voxel-input mb-2 w-full px-3 py-2 text-sm"
           rows={3}
           minLength={5}
           maxLength={500}
           required
         />
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="mb-3 flex flex-wrap gap-2">
           {EXAMPLES.map((ex) => (
             <button
               type="button"
               key={ex}
-              onClick={() => setQuestion(ex)}
-              className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200"
+              onClick={(e) => {
+                setQuestion(ex);
+                triggerAction('QUEST', e.clientX);
+              }}
+              onMouseEnter={(e) => hoverLabel('PROMPT', e.clientX)}
+              className="voxel-btn bg-surface-2 px-2.5 py-1 text-xs text-fg"
             >
               {ex}
             </button>
@@ -64,38 +71,38 @@ export default function Agent() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+          className="voxel-btn bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {loading ? 'Working... (10-30 seconds)' : 'Ask the agent'}
         </button>
       </form>
 
-      {error && <p className="text-red-600 text-sm mt-4">{error}</p>}
+      {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
 
       {result && (
-        <div className="bg-white rounded-lg shadow p-5 mt-6">
-          <p className="text-sm text-gray-800 whitespace-pre-wrap">{result.answer}</p>
+        <div className="voxel-panel mt-6 p-5">
+          <p className="whitespace-pre-wrap text-sm text-fg">{result.answer}</p>
 
           <div className="mt-5">
-            <p className="text-sm font-semibold text-gray-700 mb-2">What the agent did</p>
+            <p className="mb-2 text-sm font-semibold text-fg">What the agent did</p>
             {result.steps.length === 0 ? (
-              <p className="text-xs text-gray-500">It answered without looking anything up.</p>
+              <p className="text-xs text-muted">It answered without looking anything up.</p>
             ) : (
               <ol className="space-y-1">
                 {result.steps.map((s, i) => (
-                  <li key={i} className="text-xs text-gray-600">
-                    <span className="font-mono bg-gray-100 px-1 rounded">{s.tool}</span>{' '}
+                  <li key={i} className="text-xs text-muted">
+                    <span className="voxel-panel-subtle px-1.5 py-0.5 font-mono text-fg">{s.tool}</span>{' '}
                     {Object.keys(s.args).length > 0 && (
-                      <span className="text-gray-400">{JSON.stringify(s.args)} </span>
+                      <span className="text-muted">{JSON.stringify(s.args)} </span>
                     )}
-                    {!s.ok && <span className="text-red-600">(failed)</span>}
+                    {!s.ok && <span className="text-red-500">(failed)</span>}
                   </li>
                 ))}
               </ol>
             )}
           </div>
 
-          <p className="text-xs text-gray-400 mt-4">
+          <p className="mt-4 text-xs text-muted">
             Generated from your data and it can still be wrong. Check it against the steps above.
           </p>
         </div>

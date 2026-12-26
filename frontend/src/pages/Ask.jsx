@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { askQuestion } from '../services/ragService';
+import { useVoxelHud } from '../components/VoxelPlayerHud';
 
 const EXAMPLES = [
   'Which of my projects are most relevant to backend roles?',
@@ -9,6 +10,7 @@ const EXAMPLES = [
 ];
 
 export default function Ask() {
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -16,6 +18,7 @@ export default function Ask() {
 
   const handleAsk = async (e) => {
     e.preventDefault();
+    triggerAction('RAG');
     setError('');
     setLoading(true);
     try {
@@ -30,10 +33,10 @@ export default function Ask() {
   };
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
-      <Link to="/dashboard" className="text-sm text-blue-600">← Dashboard</Link>
-      <h1 className="text-2xl font-bold mt-2 mb-1">Ask Your Documents</h1>
-      <p className="text-sm text-gray-500 mb-6">
+    <div className="mx-auto max-w-2xl p-4 sm:p-8">
+      <Link to="/dashboard" className="text-sm font-medium text-brand hover:underline">← Dashboard</Link>
+      <h1 className="font-pixel mt-2 mb-1 text-lg text-fg sm:text-xl">Ask Your Documents</h1>
+      <p className="mb-6 text-sm text-muted">
         Answers come from your own resumes and saved jobs. Build the index on the Knowledge Base page first.
       </p>
 
@@ -42,19 +45,23 @@ export default function Ask() {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask a question about your career documents..."
-          className="w-full border rounded px-3 py-2 mb-2"
+          className="voxel-input mb-2 w-full px-3 py-2 text-sm"
           rows={3}
           minLength={5}
           maxLength={500}
           required
         />
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="mb-3 flex flex-wrap gap-2">
           {EXAMPLES.map((ex) => (
             <button
               type="button"
               key={ex}
-              onClick={() => setQuestion(ex)}
-              className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200"
+              onClick={(e) => {
+                setQuestion(ex);
+                triggerAction('QUEST', e.clientX);
+              }}
+              onMouseEnter={(e) => hoverLabel('PROMPT', e.clientX)}
+              className="voxel-btn bg-surface-2 px-2.5 py-1 text-xs text-fg"
             >
               {ex}
             </button>
@@ -63,48 +70,48 @@ export default function Ask() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+          className="voxel-btn bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {loading ? 'Thinking... (a few seconds)' : 'Ask'}
         </button>
       </form>
 
-      {error && <p className="text-red-600 text-sm mt-4">{error}</p>}
+      {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
 
       {result && (
-        <div className="bg-white rounded-lg shadow p-5 mt-6">
+        <div className="voxel-panel mt-6 p-5">
           {!result.grounded && (
-            <p className="text-xs text-amber-700 mb-2">No relevant passages found, so no AI answer was generated.</p>
+            <p className="mb-2 text-xs text-amber-500">No relevant passages found, so no AI answer was generated.</p>
           )}
-          <p className="text-sm text-gray-800 whitespace-pre-wrap">{result.answer}</p>
+          <p className="whitespace-pre-wrap text-sm text-fg">{result.answer}</p>
 
           {result.grounded && result.sources.length === 0 && (
-            <p className="text-xs text-amber-700 mt-3">
+            <p className="mt-3 text-xs text-amber-500">
               The AI didn't cite any sources, so treat this answer with caution.
             </p>
           )}
 
           {result.sources.length > 0 && (
             <div className="mt-4 space-y-2">
-              <p className="text-sm font-semibold text-gray-700">Sources</p>
+              <p className="text-sm font-semibold text-fg">Sources</p>
               {result.sources.map((s) => (
-                <div key={s.number} className="border rounded p-3 bg-gray-50">
-                  <div className="flex justify-between items-center mb-1">
-                    <p className="text-xs font-medium">
+                <div key={s.number} className="voxel-panel-subtle p-3">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-fg">
                       [{s.number}] {s.title}{' '}
-                      <span className="text-gray-400">({s.source_type === 'resume' ? 'resume' : 'job'})</span>
+                      <span className="text-muted">({s.source_type === 'resume' ? 'resume' : 'job'})</span>
                     </p>
-                    <span className="text-xs text-gray-500">
+                    <span className="font-mono text-xs text-muted">
                       {Math.max(0, Math.round(s.similarity * 100))}% similar
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600 line-clamp-3">{s.text}</p>
+                  <p className="line-clamp-3 text-xs text-muted">{s.text}</p>
                 </div>
               ))}
             </div>
           )}
 
-          <p className="text-xs text-gray-400 mt-4">
+          <p className="mt-4 text-xs text-muted">
             Generated from retrieved passages. It can still be wrong, so check the sources.
             {result.top_similarity !== null && ` Best match similarity: ${result.top_similarity}.`}
           </p>

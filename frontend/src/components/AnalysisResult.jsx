@@ -24,3 +24,18 @@ export default function AnalysisResult({ result }) {
     </div>
   );
 }
+export function VoxelResultCard({ title, badge, children }) {
+  return (
+    <div className="voxel-panel-subtle mt-3 p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        {title && <h3 className="font-pixel text-xs text-fg">{title}</h3>}
+        {badge && (
+          <span className="voxel-panel px-2 py-0.5 font-mono text-xs text-fg">
+            {badge}
+          </span>
+        )}
+      </div>
+      <div className="space-y-2 text-sm text-fg">{children}</div>
+    </div>
+  );
+}
