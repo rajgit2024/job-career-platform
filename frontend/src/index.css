@@ -139,3 +139,43 @@ body {
     transition: none;
   }
 }
+@keyframes voxel-particle-rise {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--px, 0px), var(--py, -34px)) scale(0.4);
+  }
+}
+
+@keyframes voxel-limb-left {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes voxel-limb-right {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(0); }
+}
+
+.animate-voxel-particle {
+  animation: voxel-particle-rise 680ms steps(6) forwards;
+}
+
+.animate-limb-left {
+  animation: voxel-limb-left 220ms steps(2) infinite;
+}
+
+.animate-limb-right {
+  animation: voxel-limb-right 220ms steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voxel-particle,
+  .animate-limb-left,
+  .animate-limb-right {
+    animation: none;
+  }
+}
