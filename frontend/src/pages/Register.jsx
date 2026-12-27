@@ -12,6 +12,8 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [avatarMood, setAvatarMood] = useState('idle');
+  const [avatarHint, setAvatarHint] = useState('NEW PLAYER!');
   const navigate = useNavigate();
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -20,11 +22,15 @@ export default function Register() {
     e.preventDefault();
     setError('');
     setLoading(true);
+    setAvatarMood('loading');
+    setAvatarHint('SPAWNING...');
     try {
       await register(form.username, form.email, form.password);
       toast.success('Account created. Please sign in.');
       navigate('/login');
     } catch (err) {
+      setAvatarMood('error');
+      setAvatarHint('CHECK FIELDS!');
       setError(apiError(err, 'Registration failed. Please try again.'));
     } finally {
       setLoading(false);
@@ -35,10 +41,23 @@ export default function Register() {
     <AuthShell
       title="Create your account"
       subtitle="Start tracking applications and let AI do the heavy lifting."
+      avatarMood={avatarMood}
+      avatarHint={avatarHint}
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-brand hover:underline">
+          <Link
+            to="/login"
+            onMouseEnter={() => {
+              setAvatarMood('submit');
+              setAvatarHint('GO SIGN IN!');
+            }}
+            onMouseLeave={() => {
+              setAvatarMood('idle');
+              setAvatarHint('NEW PLAYER!');
+            }}
+            className="font-semibold text-brand hover:underline"
+          >
             Sign in
           </Link>
         </>
@@ -46,7 +65,7 @@ export default function Register() {
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-300">
+          <div className="voxel-panel-subtle border-red-500/60 bg-red-500/10 px-4 py-3 text-sm text-red-500">
             {error}
           </div>
         )}
@@ -57,6 +76,16 @@ export default function Register() {
             name="username"
             value={form.username}
             onChange={handleChange}
+            onFocus={() => {
+              setAvatarMood('username');
+              setAvatarHint('PICK A GAMERTAG!');
+            }}
+            onBlur={() => {
+              if (!loading && !error) {
+                setAvatarMood('idle');
+                setAvatarHint('NEW PLAYER!');
+              }
+            }}
             autoComplete="username"
             required
           />
@@ -69,6 +98,16 @@ export default function Register() {
             type="email"
             value={form.email}
             onChange={handleChange}
+            onFocus={() => {
+              setAvatarMood('email');
+              setAvatarHint('DROP YOUR EMAIL');
+            }}
+            onBlur={() => {
+              if (!loading && !error) {
+                setAvatarMood('idle');
+                setAvatarHint('NEW PLAYER!');
+              }
+            }}
             autoComplete="email"
             required
           />
@@ -82,6 +121,16 @@ export default function Register() {
               type={showPassword ? 'text' : 'password'}
               value={form.password}
               onChange={handleChange}
+              onFocus={() => {
+                setAvatarMood(showPassword ? 'peek' : 'password');
+                setAvatarHint(showPassword ? 'PEEKING!' : 'SHH... SECRET!');
+              }}
+              onBlur={() => {
+                if (!loading && !error) {
+                  setAvatarMood('idle');
+                  setAvatarHint('NEW PLAYER!');
+                }
+              }}
               autoComplete="new-password"
               minLength={8}
               className="pr-11"
@@ -89,7 +138,14 @@ export default function Register() {
             />
             <button
               type="button"
-              onClick={() => setShowPassword((s) => !s)}
+              onClick={() => {
+                setShowPassword((s) => {
+                  const next = !s;
+                  setAvatarMood(next ? 'peek' : 'password');
+                  setAvatarHint(next ? 'PEEKING!' : 'SHH... SECRET!');
+                  return next;
+                });
+              }}
               className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-fg"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
@@ -98,7 +154,24 @@ export default function Register() {
           </div>
         </Field>
 
-        <Button type="submit" size="lg" loading={loading} className="w-full">
+        <Button
+          type="submit"
+          size="lg"
+          loading={loading}
+          onMouseEnter={() => {
+            if (!loading) {
+              setAvatarMood('submit');
+              setAvatarHint('CLICK CREATE!');
+            }
+          }}
+          onMouseLeave={() => {
+            if (!loading) {
+              setAvatarMood('idle');
+              setAvatarHint('NEW PLAYER!');
+            }
+          }}
+          className="voxel-btn w-full bg-[var(--voxel-grass)] text-white hover:bg-[var(--voxel-grass)]"
+        >
           Create account
         </Button>
       </form>
