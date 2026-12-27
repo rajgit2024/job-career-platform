@@ -203,15 +203,20 @@ export function VoxelHudProvider({ children }) {
       {children}
 
       {/* Bottom Voxel Hotbar + Interactive Player */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 select-none">
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 select-none">
+        <div className="relative mx-auto max-w-6xl px-3 sm:px-6">
           <div
-            className="pointer-events-auto absolute bottom-7 cursor-pointer transition-[left] duration-500 ease-out"
-            style={{ left: `calc(${posPct}% - 34px)` }}
+            className="pointer-events-auto absolute bottom-6 cursor-pointer transition-[left] duration-500 ease-out"
+            style={{
+              left:
+                typeof window !== 'undefined' && window.innerWidth < 640
+                  ? '12px'
+                  : `clamp(16px, calc(${posPct}% - 34px), calc(100% - 84px))`,
+            }}
             role="button"
             tabIndex={0}
             aria-label={`Voxel companion, level ${level}, ${xpInLevel} of 100 XP. Click to interact.`}
-            onClick={(e) => pulseHop('+10 XP', 10, 7)}
+            onClick={() => pulseHop('+10 XP', 10, 7)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -220,7 +225,7 @@ export function VoxelHudProvider({ children }) {
             }}
           >
             <div
-              className={`relative flex flex-col items-center ${
+              className={`relative flex flex-col items-center scale-75 sm:scale-100 origin-bottom ${
                 hopping ? 'animate-voxel-hop' : 'animate-voxel-bob'
               }`}
             >

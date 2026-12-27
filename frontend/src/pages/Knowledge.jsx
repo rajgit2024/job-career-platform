@@ -56,9 +56,11 @@ export default function Knowledge() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl p-4 sm:p-8">
+    <div className="mx-auto max-w-2xl p-3 sm:p-8">
       <Link to="/dashboard" className="text-sm font-medium text-brand hover:underline">← Dashboard</Link>
-      <h1 className="font-pixel mt-2 mb-6 text-lg text-fg sm:text-xl">Career Knowledge Base</h1>
+      <h1 className="font-pixel mt-2 mb-6 text-base leading-snug text-fg sm:text-xl">
+        Career Knowledge Base
+      </h1>
 
       <div className="voxel-panel mb-6 p-4">
         <p className="mb-3 font-mono text-sm text-muted">
@@ -70,7 +72,7 @@ export default function Knowledge() {
           onClick={handleIndex}
           onMouseEnter={(e) => hoverLabel('INDEX', e.clientX)}
           disabled={indexing}
-          className="voxel-btn bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="voxel-btn w-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
         >
           {indexing ? 'Indexing... (this can take a while)' : 'Build / update index'}
         </button>
@@ -78,12 +80,12 @@ export default function Knowledge() {
         {indexError && <p className="mt-3 text-sm text-red-500">{indexError}</p>}
       </div>
 
-      <form onSubmit={handleSearch} className="mb-2 flex gap-3">
+      <form onSubmit={handleSearch} className="mb-2 flex flex-col gap-2 sm:flex-row sm:gap-3">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="e.g. experience building backend APIs"
-          className="voxel-input flex-1 px-3 py-2 text-sm"
+          className="voxel-input min-w-0 flex-1 px-3 py-2 text-sm"
           minLength={3}
           maxLength={500}
           required
@@ -91,7 +93,7 @@ export default function Knowledge() {
         <button
           type="submit"
           disabled={searching}
-          className="voxel-btn bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="voxel-btn shrink-0 bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {searching ? 'Searching...' : 'Search'}
         </button>
@@ -107,14 +109,14 @@ export default function Knowledge() {
       <div className="mt-4 space-y-3">
         {results?.map((r) => (
           <div key={r.chunk_id} className="voxel-panel p-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium text-fg">
                 {r.title}{' '}
                 <span className="text-xs text-muted">
                   ({r.source_type === 'resume' ? 'resume' : 'job'})
                 </span>
               </p>
-              <span className="voxel-panel-subtle px-2 py-0.5 font-mono text-xs text-fg">
+              <span className="voxel-panel-subtle shrink-0 px-2 py-0.5 font-mono text-xs text-fg">
                 {Math.max(0, Math.round(r.similarity * 100))}% similar
               </span>
             </div>

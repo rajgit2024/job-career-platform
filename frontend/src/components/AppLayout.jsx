@@ -75,19 +75,21 @@ export default function AppLayout() {
   const displayName = user?.username || 'Account';
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <header className="sticky top-0 z-40 border-b-2 border-line bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
           <Link
             to="/dashboard"
             onClick={(e) => triggerAction('HOME', e.clientX)}
             onMouseEnter={(e) => hoverLabel('SPAWN', e.clientX)}
-            className="flex items-center gap-2.5"
+            className="flex min-w-0 items-center gap-2 sm:gap-2.5"
           >
-            <div className="voxel-btn flex h-9 w-9 items-center justify-center bg-[var(--voxel-grass)] text-white">
+            <div className="voxel-btn flex h-9 w-9 shrink-0 items-center justify-center bg-[var(--voxel-grass)] text-white">
               <Briefcase className="h-5 w-5" />
             </div>
-            <span className="font-pixel text-xs tracking-tight text-fg sm:text-sm">{APP_NAME}</span>
+            <span className="font-pixel max-w-[116px] truncate text-[11px] tracking-tight text-fg sm:max-w-none sm:text-sm">
+              {APP_NAME}
+            </span>
           </Link>
 
           <nav className="ml-6 hidden items-center gap-2 lg:flex">
@@ -105,24 +107,24 @@ export default function AppLayout() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             {SHOW_THEME_TOGGLE && (
               <button
                 onClick={(e) => {
                   triggerAction(theme === 'dark' ? 'DAY' : 'NIGHT', e.clientX);
                   toggle();
                 }}
-                className="voxel-btn flex h-10 w-10 items-center justify-center bg-surface-2 text-fg"
+                className="voxel-btn flex h-9 w-9 shrink-0 items-center justify-center bg-surface-2 text-fg sm:h-10 sm:w-10"
                 aria-label="Toggle dark mode"
               >
-                {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                {theme === 'dark' ? <Sun className="h-4 w-4 sm:h-5 sm:w-5" /> : <Moon className="h-4 w-4 sm:h-5 sm:w-5" />}
               </button>
             )}
 
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen((o) => !o)}
-                className="voxel-btn flex items-center gap-2 bg-surface-2 p-1 pr-2 text-fg"
+                className="voxel-btn flex h-9 shrink-0 items-center gap-1.5 bg-surface-2 p-1 pr-1.5 text-fg sm:h-10 sm:gap-2 sm:pr-2"
                 aria-label="Account menu"
               >
                 <Avatar name={displayName} size="sm" />
@@ -148,16 +150,16 @@ export default function AppLayout() {
 
             <button
               onClick={() => setMobileOpen((o) => !o)}
-              className="voxel-btn flex h-10 w-10 items-center justify-center bg-surface-2 text-fg lg:hidden"
+              className="voxel-btn flex h-9 w-9 shrink-0 items-center justify-center bg-surface-2 text-fg sm:h-10 sm:w-10 lg:hidden"
               aria-label="Open menu"
             >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
           </div>
         </div>
 
         {mobileOpen && (
-          <nav className="border-t-2 border-line bg-surface px-4 py-3 lg:hidden">
+          <nav className="border-t-2 border-line bg-surface px-3 py-3 sm:px-4 lg:hidden">
             <div className="mx-auto grid max-w-6xl gap-2">
               {NAV.map(({ to, label, icon: Icon }) => (
                 <NavLink
@@ -175,7 +177,7 @@ export default function AppLayout() {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
     </div>
@@ -185,7 +187,7 @@ export default function AppLayout() {
 export function VoxelResultCard({ title, badge, children }) {
   return (
     <div className="voxel-panel-subtle mt-3 p-4">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         {title && <h3 className="font-pixel text-xs text-fg">{title}</h3>}
         {badge && (
           <span className="voxel-panel px-2 py-0.5 font-mono text-xs text-fg">

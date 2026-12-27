@@ -4,8 +4,10 @@ import api from '../services/api';
 import { deleteJob } from '../services/jobService';
 import { analyzeJob } from '../services/aiService';
 import JobAnalysisResult from '../components/JobAnalysisResult';
+import { useVoxelHud } from '../components/VoxelPlayerHud';
 
 export default function JobsList() {
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const [jobs, setJobs] = useState([]);
   const [nextUrl, setNextUrl] = useState(null);
   const [prevUrl, setPrevUrl] = useState(null);
@@ -37,13 +39,15 @@ export default function JobsList() {
     fetchPage();
   }, []);
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id, e) => {
     if (!confirm('Delete this application?')) return;
+    triggerAction('DELETE', e?.clientX);
     await deleteJob(id);
     fetchPage();
   };
 
-  const handleAnalyze = async (jobId) => {
+  const handleAnalyze = async (jobId, e) => {
+    triggerAction('SCAN JD', e?.clientX);
     setAnalysisErrors((prev) => ({ ...prev, [jobId]: '' }));
     setAnalyzing((prev) => ({ ...prev, [jobId]: true }));
     try {
@@ -60,50 +64,69 @@ export default function JobsList() {
     }
   };
 
-  if (loading) return <div className="p-8 text-gray-500">Loading...</div>;
-  if (error) return <div className="p-8 text-red-600">{error}</div>;
+  if (loading) return <div className="p-6 text-muted sm:p-8">Loading...</div>;
+  if (error) return <div className="p-6 text-red-500 sm:p-8">{error}</div>;
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">All Applications ({count})</h1>
+    <div className="mx-auto max-w-4xl p-3 sm:p-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-pixel text-base leading-snug text-fg sm:text-xl">
+          All Applications ({count})
+        </h1>
         <Link
           to="/jobs/new"
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          onMouseEnter={(e) => hoverLabel('NEW JOB', e.clientX)}
+          onClick={(e) => triggerAction('ADD JOB', e.clientX)}
+          className="voxel-btn shrink-0 whitespace-nowrap bg-[var(--voxel-grass)] px-4 py-2 text-sm font-semibold text-white"
         >
           + Add Job
         </Link>
       </div>
 
-      <div className="bg-white rounded-lg shadow divide-y mb-4">
+      <div className="voxel-panel mb-4 divide-y divide-line">
         {jobs.map((job) => (
           <div key={job.id} className="p-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="font-medium">{job.position}</p>
-                <p className="text-sm text-gray-500">{job.company} · {job.status}</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="font-medium text-fg">{job.position}</p>
+                <p className="text-sm text-muted">
+                  {job.company} · {job.status}
+                </p>
               </div>
-              <div className="flex gap-3 text-sm items-center">
+              <div className="flex flex-wrap items-center gap-2 text-sm sm:shrink-0">
                 <button
-                  onClick={() => handleAnalyze(job.id)}
+                  onClick={(e) => handleAnalyze(job.id, e)}
                   disabled={analyzing[job.id] || !job.description.trim()}
                   title={!job.description.trim() ? 'Add a job description first' : ''}
-                  className="text-indigo-600 disabled:opacity-40"
+                  className="voxel-btn bg-indigo-600 px-2.5 py-1 text-white disabled:opacity-40"
                 >
                   {analyzing[job.id]
                     ? 'Analyzing...'
                     : job.analysis ? 'Re-analyze JD' : 'Analyze JD'}
                 </button>
-                <Link to={`/jobs/${job.id}/edit`} className="text-blue-600">Edit</Link>
-                <Link to={`/jobs/${job.id}/match`} className="text-green-700">Match</Link>
-                <button onClick={() => handleDelete(job.id)} className="text-red-600">
+                <Link
+                  to={`/jobs/${job.id}/edit`}
+                  className="voxel-btn bg-surface-2 px-2.5 py-1 text-fg"
+                >
+                  Edit
+                </Link>
+                <Link
+                  to={`/jobs/${job.id}/match`}
+                  className="voxel-btn bg-[var(--voxel-grass)] px-2.5 py-1 text-white"
+                >
+                  Match
+                </Link>
+                <button
+                  onClick={(e) => handleDelete(job.id, e)}
+                  className="voxel-btn bg-red-600 px-2.5 py-1 text-white"
+                >
                   Delete
                 </button>
               </div>
             </div>
 
             {analysisErrors[job.id] && (
-              <p className="text-red-600 text-sm mt-2">{analysisErrors[job.id]}</p>
+              <p className="mt-2 text-sm text-red-500">{analysisErrors[job.id]}</p>
             )}
 
             {job.analysis && <JobAnalysisResult result={job.analysis} />}
@@ -111,18 +134,18 @@ export default function JobsList() {
         ))}
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button
           disabled={!prevUrl}
           onClick={() => fetchPage(prevUrl)}
-          className="px-3 py-1 border rounded disabled:opacity-40"
+          className="voxel-btn bg-surface-2 px-3 py-1.5 text-sm text-fg disabled:opacity-40"
         >
           ← Previous
         </button>
         <button
           disabled={!nextUrl}
           onClick={() => fetchPage(nextUrl)}
-          className="px-3 py-1 border rounded disabled:opacity-40"
+          className="voxel-btn bg-surface-2 px-3 py-1.5 text-sm text-fg disabled:opacity-40"
         >
           Next →
         </button>
