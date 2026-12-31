@@ -1,121 +1,139 @@
 import { useState } from 'react';
+import { useVoxelHud } from './VoxelPlayerHud';
 
-const STATUS_OPTIONS = ['saved', 'applied', 'interview', 'rejected', 'selected'];
+const STATUS_OPTIONS = [
+  { value: 'saved', label: 'Saved' },
+  { value: 'applied', label: 'Applied' },
+  { value: 'interview', label: 'Interview' },
+  { value: 'offer', label: 'Offer' },
+  { value: 'rejected', label: 'Rejected' },
+];
 
-export default function JobForm({ initialData, onSubmit, submitLabel }) {
+export default function JobForm({
+  initialValues = {},
+  onSubmit,
+  submitLabel = 'Save Job',
+  loading = false,
+}) {
+  const { triggerAction, hoverLabel } = useVoxelHud();
   const [form, setForm] = useState({
-    company: initialData?.company || '',
-    position: initialData?.position || '',
-    location: initialData?.location || '',
-    job_url: initialData?.job_url || '',
-    description: initialData?.description || '',
-    status: initialData?.status || 'saved',
-    applied_date: initialData?.applied_date || '',
-    notes: initialData?.notes || '',
+    position: initialValues.position ?? '',
+    company: initialValues.company ?? '',
+    location: initialValues.location ?? '',
+    status: initialValues.status ?? 'saved',
+    description: initialValues.description ?? '',
   });
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
+    triggerAction('SAVE JOB', e.clientX);
     try {
-      const payload = { ...form, applied_date: form.applied_date || null };
-      await onSubmit(payload);
+      await onSubmit(form);
     } catch (err) {
-      setError('Something went wrong. Check your inputs and try again.');
-    } finally {
-      setLoading(false);
+      setError(err?.response?.data?.detail || 'Could not save job.');
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow max-w-lg">
-      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+    <form onSubmit={handleSubmit} className="voxel-panel max-w-2xl space-y-4 p-4 sm:p-6">
+      {error && (
+        <div className="voxel-panel-subtle border-red-500/70 bg-red-500/15 px-3 py-2 text-sm text-red-400">
+          {error}
+        </div>
+      )}
 
-      <label className="block text-sm font-medium mb-1">Company</label>
-      <input
-        name="company"
-        value={form.company}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-        required
-      />
+      <div>
+        <label htmlFor="position" className="mb-1.5 block text-sm font-medium text-fg">
+          Role / Position
+        </label>
+        <input
+          id="position"
+          name="position"
+          value={form.position}
+          onChange={handleChange}
+          placeholder="e.g. Backend Engineer"
+          className="voxel-input w-full px-3 py-2 text-sm"
+          required
+        />
+      </div>
 
-      <label className="block text-sm font-medium mb-1">Position</label>
-      <input
-        name="position"
-        value={form.position}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-        required
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="company" className="mb-1.5 block text-sm font-medium text-fg">
+            Company
+          </label>
+          <input
+            id="company"
+            name="company"
+            value={form.company}
+            onChange={handleChange}
+            placeholder="e.g. XarTech"
+            className="voxel-input w-full px-3 py-2 text-sm"
+            required
+          />
+        </div>
 
-      <label className="block text-sm font-medium mb-1">Location</label>
-      <input
-        name="location"
-        value={form.location}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-      />
+        <div>
+          <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-fg">
+            Location
+          </label>
+          <input
+            id="location"
+            name="location"
+            value={form.location}
+            onChange={handleChange}
+            placeholder="Remote / Bengaluru"
+            className="voxel-input w-full px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
 
-      <label className="block text-sm font-medium mb-1">Job URL</label>
-      <input
-        name="job_url"
-        type="url"
-        value={form.job_url}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-      />
+      <div>
+        <label htmlFor="status" className="mb-1.5 block text-sm font-medium text-fg">
+          Status
+        </label>
+        <select
+          id="status"
+          name="status"
+          value={form.status}
+          onChange={handleChange}
+          className="voxel-input w-full px-3 py-2 text-sm"
+        >
+          {STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value} className="bg-[var(--surface)] text-[var(--fg)]">
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      <label className="block text-sm font-medium mb-1">Status</label>
-      <select
-        name="status"
-        value={form.status}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-      >
-        {STATUS_OPTIONS.map((s) => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
-
-      <label className="block text-sm font-medium mb-1">Applied Date</label>
-      <input
-        name="applied_date"
-        type="date"
-        value={form.applied_date}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-      />
-
-      <label className="block text-sm font-medium mb-1">Description</label>
-      <textarea
-        name="description"
-        value={form.description}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-3"
-        rows={3}
-      />
-
-      <label className="block text-sm font-medium mb-1">Notes</label>
-      <textarea
-        name="notes"
-        value={form.notes}
-        onChange={handleChange}
-        className="w-full border rounded px-3 py-2 mb-4"
-        rows={2}
-      />
+      <div>
+        <label htmlFor="description" className="mb-1.5 block text-sm font-medium text-fg">
+          Job Description
+        </label>
+        <textarea
+          id="description"
+          name="description"
+          rows={6}
+          value={form.description}
+          onChange={handleChange}
+          placeholder="Paste responsibilities, stack, and requirements..."
+          className="voxel-input w-full px-3 py-2 text-sm"
+        />
+      </div>
 
       <button
         type="submit"
         disabled={loading}
-        className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+        onMouseEnter={(e) => hoverLabel('SAVE', e.clientX)}
+        className="voxel-btn bg-[var(--voxel-grass)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
       >
         {loading ? 'Saving...' : submitLabel}
       </button>
